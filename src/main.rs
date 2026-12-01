@@ -79,7 +79,7 @@ mod args {
 
 fn main() {
     // Build list of all solutions.
-    let solutions = [year2015(), year2024(), year2025()];
+    let solutions = [year2015(), year2024(), year2025(), year2026()];
 
     match parse() {
         Err(err) => {
@@ -178,4 +178,8 @@ run!(year2024
 
 run!(year2025
     day01, day02, day03, day04, day05, day06, day07, day08, day09, day10, day11, day12
+);
+
+run!(year2026
+    day01
 );
