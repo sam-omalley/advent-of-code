@@ -181,5 +181,5 @@ run!(year2025
 );
 
 run!(year2026
-    day01
+    day01, day02
 );
