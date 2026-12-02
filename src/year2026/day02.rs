@@ -14,6 +14,10 @@ fn distance(from: usize, to: usize) -> usize {
     (to + N - from - 1) % N + 1
 }
 
+fn next_colour(from: usize, distance: usize) -> usize {
+    (from + distance) % N
+}
+
 #[must_use]
 pub fn part1(input: &Input) -> usize {
     let mut colour = 0;
@@ -30,33 +34,26 @@ pub fn part1(input: &Input) -> usize {
 
 #[must_use]
 pub fn part2(input: &Input) -> usize {
-    let mut colour: usize = 0;
-    let mut position: usize = 0;
+    let mut counts = [0usize; N];
+    for &c in input {
+        counts[c] += 1;
+    }
 
-    let mut counts = input.iter().fold([0usize; N], |mut acc, &n| {
-        acc[n] += 1;
-        acc
-    });
+    let mut colour = 0;
+    let mut position = 0;
 
-    loop {
-        let offset = position % N;
+    for _ in 0..input.len() {
+        // 6 is the largest jump, so work backwards until we find the
+        // highest possible jump available. Convert distance back to
+        // a colour to check the available counts.
+        let d = (1..=N)
+            .rev()
+            .find(|&d| counts[next_colour(colour, d)] > 0)
+            .unwrap();
 
-        for idx in 0..N {
-            let to = (offset + N - idx) % N;
-            if counts[to] > 0 {
-                counts[to] -= 1;
-
-                let d = distance(colour, to);
-                colour = to;
-                position += d;
-
-                break;
-            }
-        }
-
-        if counts.iter().sum::<usize>() == 0 {
-            break;
-        }
+        colour = next_colour(colour, d);
+        counts[colour] -= 1;
+        position += d;
     }
     position
 }
@@ -64,11 +61,20 @@ pub fn part2(input: &Input) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn test_distance() {
         assert_eq!(distance(5, 6), 1);
         assert_eq!(distance(3, 3), 6);
         assert_eq!(distance(6, 5), 5);
+    }
+
+    #[test]
+    fn test_next_colour() {
+        assert_eq!(next_colour(5, 6), 5);
+        assert_eq!(next_colour(0, 2), 2);
+        assert_eq!(next_colour(3, 3), 0);
+        assert_eq!(next_colour(6, 5), 5);
     }
 
     #[test]
