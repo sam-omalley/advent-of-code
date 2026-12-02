@@ -41,8 +41,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_part1() {
-        let input = "1";
-        assert_eq!(part1(&input), "312211".len());
+    fn test_next() {
+        assert_eq!(next("1"), "11");
+        assert_eq!(next("11"), "21");
+        assert_eq!(next("21"), "1211");
+        assert_eq!(next("1211"), "111221");
+        assert_eq!(next("111221"), "312211");
+    }
+
+    #[test]
+    fn test_five_iterations() {
+        let mut s = "1".to_string();
+        for _ in 0..5 {
+            s = next(&s);
+        }
+        assert_eq!(s, "312211");
     }
 }
