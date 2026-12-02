@@ -3,51 +3,51 @@
 
 type Input = Vec<usize>;
 const PATTERN: &str = "roygbv";
+const N: usize = PATTERN.len();
 
 #[must_use]
 pub fn parse(input: &str) -> Input {
     input.chars().filter_map(|c| PATTERN.find(c)).collect()
 }
 
+fn distance(from: usize, to: usize) -> usize {
+    (to + N - from - 1) % N + 1
+}
+
 #[must_use]
 pub fn part1(input: &Input) -> usize {
+    let mut colour: usize = 0;
     let mut position: usize = 0;
 
-    for &jump in input {
-        let offset = position % PATTERN.len();
-
-        if jump <= offset {
-            position += PATTERN.len() + jump - offset;
-        } else {
-            position += jump - offset;
-        }
+    for &to in input {
+        let d = distance(colour, to);
+        colour = to;
+        position += d;
     }
     position
 }
 
 #[must_use]
 pub fn part2(input: &Input) -> usize {
+    let mut colour: usize = 0;
     let mut position: usize = 0;
 
-    let mut counts = input.iter().fold([0usize; PATTERN.len()], |mut acc, &n| {
+    let mut counts = input.iter().fold([0usize; N], |mut acc, &n| {
         acc[n] += 1;
         acc
     });
 
     loop {
-        let offset = position % PATTERN.len();
+        let offset = position % N;
 
-        for idx in 0..PATTERN.len() {
-            let jump = (offset + PATTERN.len() - idx) % PATTERN.len();
-            println!("{jump}");
-            if counts[jump] > 0 {
-                counts[jump] -= 1;
+        for idx in 0..N {
+            let to = (offset + N - idx) % N;
+            if counts[to] > 0 {
+                counts[to] -= 1;
 
-                if jump <= offset {
-                    position += PATTERN.len() + jump - offset;
-                } else {
-                    position += jump - offset;
-                }
+                let d = distance(colour, to);
+                colour = to;
+                position += d;
 
                 break;
             }
@@ -63,6 +63,12 @@ pub fn part2(input: &Input) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn test_distance() {
+        assert_eq!(distance(5, 6), 1);
+        assert_eq!(distance(3, 3), 6);
+        assert_eq!(distance(6, 5), 5);
+    }
 
     #[test]
     fn test_part1() {
