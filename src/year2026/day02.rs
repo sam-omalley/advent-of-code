@@ -64,17 +64,19 @@ mod tests {
 
     #[test]
     fn test_distance() {
-        assert_eq!(distance(5, 6), 1);
+        assert_eq!(distance(0, 1), 1);
         assert_eq!(distance(3, 3), 6);
-        assert_eq!(distance(6, 5), 5);
+        assert_eq!(distance(5, 0), 1);
+        assert_eq!(distance(1, 0), 5);
+        assert_eq!(distance(0, 5), 5);
     }
 
     #[test]
     fn test_next_colour() {
-        assert_eq!(next_colour(5, 6), 5);
         assert_eq!(next_colour(0, 2), 2);
         assert_eq!(next_colour(3, 3), 0);
-        assert_eq!(next_colour(6, 5), 5);
+        assert_eq!(next_colour(5, 1), 0);
+        assert_eq!(next_colour(5, 6), 5);
     }
 
     #[test]
