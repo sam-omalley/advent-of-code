@@ -16,15 +16,16 @@ fn distance(from: usize, to: usize) -> usize {
 
 #[must_use]
 pub fn part1(input: &Input) -> usize {
-    let mut colour: usize = 0;
-    let mut position: usize = 0;
+    let mut colour = 0;
 
-    for &to in input {
-        let d = distance(colour, to);
-        colour = to;
-        position += d;
-    }
-    position
+    input
+        .iter()
+        .map(|&to| {
+            let d = distance(colour, to);
+            colour = to;
+            d
+        })
+        .sum()
 }
 
 #[must_use]
