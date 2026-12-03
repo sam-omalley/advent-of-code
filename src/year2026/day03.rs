@@ -32,8 +32,29 @@ pub fn part1(input: &Input) -> usize {
 }
 
 #[must_use]
-pub fn part2(_input: &Input) -> usize {
-    0
+pub fn part2(input: &Input) -> usize {
+    let (width, height) = (input[0].len(), input.len());
+    let mut count = 0;
+    for (y, row) in input.iter().enumerate() {
+        for (x, &val) in row.iter().enumerate() {
+            if val {
+                for dx in 1..width - x {
+                    for dy in 0..=x {
+                        if y + dx + dy >= height {
+                            break;
+                        }
+                        if input[y + dy][x + dx]
+                            && input[y + dx][x - dy]
+                            && input[y + dx + dy][x + dx - dy]
+                        {
+                            count += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    count
 }
 
 #[cfg(test)]
@@ -68,7 +89,9 @@ mod tests {
 
     #[test]
     fn test_part2() {
-        let input = parse(&template::read_file("examples", year!(2026), day!(3)));
-        assert_eq!(part2(&input), 0);
+        let expected = [1, 1, 1, 1, 6, 6, 5, 196];
+        for (part, want) in (11..).zip(expected) {
+            assert_eq!(part2(&example(part)), want, "example {part}");
+        }
     }
 }
