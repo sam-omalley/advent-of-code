@@ -6,7 +6,7 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 
 | Year  | Stars    |
 | :---: | :---:    |
-| 2026  | 06/24 ⭐ |
+| 2026  | 08/24 ⭐ |
 | 2025  | 24/24 ⭐ |
 | 2024  | 04/50 ⭐ |
 | 2015  | 24/50 ⭐ |
