@@ -29,5 +29,5 @@ library!(year2025 "Finish the North Pole decorations in time for Christmas."
 );
 
 library!(year2026 "Return with the supplies they need by December 12th"
-    day01, day02, day03, day04
+    day01, day02, day03, day04, day05
 );
