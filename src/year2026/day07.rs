@@ -1,8 +1,11 @@
 #![warn(clippy::pedantic)]
 #![allow(clippy::missing_panics_doc)]
 
-use std::collections::{HashMap, HashSet};
-use z3::{SatResult, Solver, ast::Int};
+use std::collections::HashMap;
+use z3::{
+    SatResult, Solver,
+    ast::{Bool, Real},
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Instruction<'a> {
@@ -72,93 +75,80 @@ pub fn parse(input: &str) -> Vec<Instruction<'_>> {
         .collect()
 }
 
-/// The instructions `target` depends on, directly or transitively.
-///
-/// The input is full of unrelated (and mutually contradictory) instructions,
-/// so asserting all of them makes z3 report unsat.
-fn relevant<'i, 'a>(input: &'i [Instruction<'a>], target: &'a str) -> Vec<&'i Instruction<'a>> {
-    let mut by_name: HashMap<&str, Vec<&Instruction>> = HashMap::new();
-    for instruction in input {
-        by_name
-            .entry(instruction.name())
-            .or_default()
-            .push(instruction);
-    }
-
-    let mut seen = HashSet::new();
-    let mut stack = vec![target];
-    let mut out = Vec::new();
-    while let Some(name) = stack.pop() {
-        if !seen.insert(name) {
-            continue;
-        }
-        for &instruction in by_name.get(name).into_iter().flatten() {
-            match *instruction {
-                Instruction::At { .. } => {}
-                Instruction::Offset { from, .. } => stack.push(from),
-                Instruction::Between { a, b, .. } => stack.extend([a, b]),
-            }
-            out.push(instruction);
-        }
-    }
-    out
-}
-
-#[must_use]
-pub fn part1(input: &[Instruction]) -> String {
+fn locate(input: &[Instruction], target: &str) -> String {
     let solver = Solver::new();
 
-    // One (x, y) pair of z3 Ints per location name, created on first sight.
-    let mut locations: HashMap<String, (Int, Int)> = HashMap::new();
-    let mut location = |name: &str| -> (Int, Int) {
+    // One (x, y) pair of z3 Reals per location name, created on first sight.
+    let mut locations: HashMap<String, (Real, Real)> = HashMap::new();
+    let mut location = |name: &str| -> (Real, Real) {
         locations
             .entry(name.to_owned())
             .or_insert_with(|| {
                 (
-                    Int::new_const(format!("{name}_x")),
-                    Int::new_const(format!("{name}_y")),
+                    Real::new_const(format!("{name}_x")),
+                    Real::new_const(format!("{name}_y")),
                 )
             })
             .clone()
     };
+    let num = |n: i64| Real::from_rational(n, 1);
 
-    for instruction in relevant(input, "SHOVEL") {
+    for instruction in input {
         let (nx, ny) = location(instruction.name());
         match *instruction {
             Instruction::At { x, y, .. } => {
-                solver.assert(nx.eq(Int::from_i64(x)));
-                solver.assert(ny.eq(Int::from_i64(y)));
+                solver.assert(nx.eq(num(x)));
+                solver.assert(ny.eq(num(y)));
             }
             Instruction::Offset { from, dx, dy, .. } => {
                 let (fx, fy) = location(from);
-                solver.assert(nx.eq(&fx + Int::from_i64(dx)));
-                solver.assert(ny.eq(&fy + Int::from_i64(dy)));
+                solver.assert(nx.eq(&fx + num(dx)));
+                solver.assert(ny.eq(&fy + num(dy)));
             }
             Instruction::Between { a, b, .. } => {
-                // Halfway, kept in integers: 2 * n == a + b.
+                // Halfway: 2 * n == a + b.
                 let (ax, ay) = location(a);
                 let (bx, by) = location(b);
-                solver.assert((&nx * Int::from_i64(2)).eq(&ax + &bx));
-                solver.assert((&ny * Int::from_i64(2)).eq(&ay + &by));
+                solver.assert((&nx * num(2)).eq(&ax + &bx));
+                solver.assert((&ny * num(2)).eq(&ay + &by));
             }
         }
     }
 
-    let (sx, sy) = location("SHOVEL");
+    let (tx, ty) = location(target);
     assert_eq!(
         solver.check(),
         SatResult::Sat,
         "instructions are inconsistent"
     );
     let model = solver.get_model().unwrap();
-    let x = model.eval(&sx, true).unwrap().as_i64().unwrap();
-    let y = model.eval(&sy, true).unwrap().as_i64().unwrap();
-    format!("{x},{y}")
+    let x = model.eval(&tx, true).unwrap();
+    let y = model.eval(&ty, true).unwrap();
+
+    // The answer must be forced, not just one of many possible positions.
+    solver.assert(Bool::or(&[tx.eq(&x).not(), ty.eq(&y).not()]));
+    assert_eq!(
+        solver.check(),
+        SatResult::Unsat,
+        "{target} is not uniquely determined"
+    );
+
+    let coord = |v: &Real| {
+        let (n, d) = v.as_rational().unwrap();
+        assert_eq!(d, 1, "{target} is not on an integer coordinate");
+        n
+    };
+    format!("{},{}", coord(&x), coord(&y))
 }
 
 #[must_use]
-pub fn part2(_input: &[Instruction]) -> String {
-    String::new()
+pub fn part1(input: &[Instruction]) -> String {
+    locate(input, "SHOVEL")
+}
+
+#[must_use]
+pub fn part2(input: &[Instruction]) -> String {
+    locate(input, "X")
 }
 
 #[cfg(test)]
